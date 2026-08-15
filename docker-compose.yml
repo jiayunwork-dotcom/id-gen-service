@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: idgen-postgres
+    environment:
+      POSTGRES_USER: idgen
+      POSTGRES_PASSWORD: idgen123
+      POSTGRES_DB: idgen
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U idgen -d idgen"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - idgen-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: idgen-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - idgen-net
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: idgen-backend
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=idgen
+      - DB_PASSWORD=idgen123
+      - DB_NAME=idgen
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - SERVER_HTTP_PORT=8080
+      - SERVER_GRPC_PORT=9090
+      - NODE_IP=127.0.0.1
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - idgen-net
+    restart: on-failure
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  idgen-net:
+    driver: bridge

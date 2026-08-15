@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package idgen;
+
+option go_package = "github.com/idgen/id-gen-service/api/proto/idgen";
+
+service IDGenService {
+  rpc GenerateID(GenerateIDRequest) returns (GenerateIDResponse);
+  rpc GenerateBatchID(GenerateBatchIDRequest) returns (GenerateBatchIDResponse);
+  rpc DecodeSnowflake(DecodeSnowflakeRequest) returns (DecodeSnowflakeResponse);
+}
+
+message GenerateIDRequest {
+  string biz_key = 1;
+}
+
+message GenerateIDResponse {
+  int64 id = 1;
+  int32 code = 2;
+  string message = 3;
+}
+
+message GenerateBatchIDRequest {
+  string biz_key = 1;
+  int32 count = 2;
+}
+
+message GenerateBatchIDResponse {
+  repeated int64 ids = 1;
+  int32 count = 2;
+  int32 code = 3;
+  string message = 4;
+}
+
+message DecodeSnowflakeRequest {
+  int64 id = 1;
+}
+
+message DecodeSnowflakeResponse {
+  int64 timestamp = 1;
+  string datetime = 2;
+  int64 worker_id = 3;
+  int64 sequence = 4;
+  int32 code = 5;
+  string message = 6;
+}
